@@ -1,65 +1,228 @@
 {% extends "base.html" %}
 
-{% block titulo %}Cardápio - Culinária Francesa {% endblock %}
+{% block titulo %}Le Bistrot — Gastronomia Francesa{% endblock %}
 
 {% block conteudo %}
-<header class="hero">
-    <h1>Nosso Cardápio</h1>
-    <p>Ingredientes selecionados, preparo artesanal e pedido direto da mesa.</p>
 
-</header>
+<!-- APRESENTAÇÃO PRINCIPAL -->
+<section class="hero-inicio">
 
-<div class="filtros-categoria">
-    <a href="/" class="chip {% if not categoria_ativa %}ativo{% endif %}">Todos</a>
-    <a href="/?categoria=Lanches"class="chip {% if categoria_ativa == 'Lanches' %} ativo{% endif %}">Lanches</a>
-    <a href="/?categoria=Pizzas" class="chip {% if categoria_ativa == 'Pizzas' %} ativo{% endif %}">Pizzas</a>
-    <a href="/?categoria=Pratos_Executivos" class="chip {% if categoria_ativa == 'Pratos_Executivos' %} ativo{% endif %}">Pratos Executivos</a>
-    <a href="/?categoria=Bebidas" class="chip {% if categoria_ativa == 'Bebidas' %} ativo{% endif %}">Bebidas</a>
-    <a href="/?categoria=Sobremesas" class="chip {% if categoria_ativa == 'Sobremesas' %} ativo{% endif %}">Sobremesas"></a>
-</div>
+    <div class="hero-conteudo">
 
+        <div class="hero-decoracao">
+            <span></span>
+            <span class="flor-de-lis">⚜</span>
+            <span></span>
+        </div>
+
+        <p class="hero-subtitulo">
+            BIENVENUE AU LE BISTROT
+        </p>
+
+        <h1>
+            Sabor francês,<br>
+            <span>no seu prato.</span>
+        </h1>
+
+        <p class="hero-descricao">
+            Uma experiência gastronômica única,
+            com o melhor da culinária francesa.
+            Ingredientes selecionados e pratos
+            preparados com tradição e elegância.
+        </p>
+
+        <div class="hero-botoes">
+
+            <a href="#cardapio" class="btn-hero">
+                Ver cardápio <span>→</span>
+            </a>
+
+            <a href="/pedidos" class="btn-hero-secundario">
+                Faça seu pedido
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="hero-redes">
+        <a href="#" aria-label="Instagram">◎</a>
+        <a href="#" aria-label="Discord">◉</a>
+        <a href="#" aria-label="X">𝕏</a>
+    </div>
+
+    <div class="hero-legenda">
+        L'ART DE LA GASTRONOMIE
+    </div>
+
+</section>
+
+
+<!-- CARDÁPIO -->
+<section class="secao-cardapio" id="cardapio">
+
+    <header class="hero">
+        <h1>Notre Menu</h1>
+        <p>
+            Descubra nossos sabores e especialidades francesas.
+        </p>
+    </header>
+
+
+    <!-- CATEGORIAS -->
+    <div class="filtros-categoria">
+
+        <a href="/" class="chip {% if not categoria_ativa %}ativo{% endif %}">
+            Todos
+        </a>
+
+        <a href="/?categoria=Steak Frites"
+           class="chip {% if categoria_ativa == 'Steak Frites' %}ativo{% endif %}">
+            Steak Frites
+        </a>
+
+        <a href="/?categoria=Casseroles"
+           class="chip {% if categoria_ativa == 'Casseroles' %}ativo{% endif %}">
+            Casseroles
+        </a>
+
+        <a href="/?categoria=Plats spéciaux"
+           class="chip {% if categoria_ativa == 'Plats spéciaux' %}ativo{% endif %}">
+            Plats spéciaux
+        </a>
+
+        <a href="/?categoria=Ratatouille"
+           class="chip {% if categoria_ativa == 'Ratatouille' %}ativo{% endif %}">
+            Ratatouille
+        </a>
+
+        <a href="/?categoria=Desserts"
+           class="chip {% if categoria_ativa == 'Desserts' %}ativo{% endif %}">
+            Desserts
+        </a>
+
+    </div>
+
+
+    <!-- PESQUISA -->
     <form method="GET" action="/" class="barra-busca">
-        <input type="text" name="q" value="{{ termo }}" placeholder="Buscar prato ou Ingredientes (ex: Coq au vin, Blanquette de veau, Escargots)...">
-        <button type="submit">Pesquisar</button>
+
+        <input
+            type="text"
+            name="q"
+            value="{{ termo }}"
+            placeholder="Buscar prato ou ingrediente..."
+        >
+
+        <button type="submit">
+            Pesquisar
+        </button>
+
         {% if termo or categoria_ativa %}
-            <a href="/" class="btn-limpar">Limpar</a>
+            <a href="/" class="btn-limpar">
+                Limpar
+            </a>
         {% endif %}
+
     </form>
-<div class="grade-pratos">
-    {% for p in pratos %}
-        <article class="card-prato {% if p['disponivel'] == 0 %} esgotado{% endif %}">
-            <div class="card-imgagem">
-                <img src="{{ p['imagem_url'] }}" alt="{{ p['nome'] }}">
-                <span class="badge-categorias">{{ p['categoria'] }}</span>
-                {% if p['disponivel'] == 0 %}
-                    <span class="badge-esgotado">Esgotado</span>
-                {% endif %}
-            </div>
 
-            <div class="card-corpo">
-                <h2>{{ p['nome'] }}</h2>
-                <p class="descricao">{{ p['descricao] }}</p>
 
-                <div class="card-rodape">
-                    <span class="preco">R$ {{ "%.2f|format(p['preco']) }}</span>
+    <!-- PRATOS -->
+    <div class="grade-pratos">
 
-                    {% if p['disponivel'] == 1 %}
-                        <a href="/pedidos?prato_id{{ p['id'] }}" class="btn-pedir">
-                            Pedir
-                        </a>
-                    {% else %}
-                        <span class="indisponivel-texto">Indisponível</span>
+        {% for p in pratos %}
+
+            <article class="card-prato {% if p['disponivel'] == 0 %}esgotado{% endif %}">
+
+                <div class="card-imagem">
+
+                    <img
+                        src="{{ p['imagem_url'] or 'https://via.placeholder.com/600x380?text=Le+Bistrot' }}"
+                        alt="{{ p['nome'] }}"
+                    >
+
+                    <span class="badge-categoria">
+                        {{ p['categoria'] }}
+                    </span>
+
+                    {% if p['disponivel'] == 0 %}
+                        <span class="badge-esgotado">
+                            Esgotado
+                        </span>
                     {% endif %}
-                            
+
                 </div>
-                <div class="admin-acoes">
-                    <a href="/editar/{{ p['id'] }}" class="btn-editar">Editar</a>
-                    <a href="/excluir/{{ p['id'] }}" class="btn-excluir" onclick ="return confirm('Remover {{ p['nome'] }} do cardápio?')">Excluir</a>
+
+
+                <div class="card-corpo">
+
+                    <h2>{{ p['nome'] }}</h2>
+
+                    <p class="descricao">
+                        {{ p['descricao'] }}
+                    </p>
+
+
+                    <div class="card-rodape">
+
+                        <span class="preco">
+                            R$ {{ "%.2f"|format(p['preco']) }}
+                        </span>
+
+                        {% if p['disponivel'] == 1 %}
+
+                            <a
+                                href="/pedidos?prato_id={{ p['id'] }}"
+                                class="btn-pedir"
+                            >
+                                Pedir
+                            </a>
+
+                        {% else %}
+
+                            <span class="indisponivel-texto">
+                                Indisponível
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- AÇÕES ADMINISTRATIVAS -->
+                    <div class="admin-acoes">
+
+                        <a
+                            href="/editar/{{ p['id'] }}"
+                            class="btn-editar"
+                        >
+                            Editar
+                        </a>
+
+                        <a
+                            href="/excluir/{{ p['id'] }}"
+                            class="btn-excluir"
+                            onclick="return confirm('Remover {{ p['nome'] }} do cardápio?')"
+                        >
+                            Excluir
+                        </a>
+
+                    </div>
+
                 </div>
-            </div>
-    </article>
-    {% else %}
-        <p class="vazio">Nenhum praro encontrado para essa busca</p>
-    {% endfor %}
-</div>
+
+            </article>
+
+        {% else %}
+
+            <p class="vazio">
+                Nenhum prato encontrado para essa busca.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
 {% endblock %}

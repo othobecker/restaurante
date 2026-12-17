@@ -1,58 +1,47 @@
-
 {% extends "base.html" %}
 
-{% block titulo %}Editar Prato - Bonne Cuisine{% endblock %}
-
+{% block titulo %}Editar Prato — Sabor & Brasa{% endblock %}
 
 {% block conteudo %}
-<h1>Editar: {{ prato['nome'] }}</h1>
+    <h1>Editar: {{ prato['nome'] }}</h1>
 
-<form method="POST" class="formulario">
-
-<div class="campo">
-
-<label for="none">Nowe do Prato:</label>
-
-<input type=="text" id="none" name="пome" 
-value="{{ prato['nome'] }}" required>
-</div>
-
-
-
-    <div class="campo-duplo">
+    <form method="POST" class="formulario">
         <div class="campo">
-            <label for="categoria"> Categoria:</label>
+            <label for="nome">Nome do Prato:</label>
+            <input type="text" id="nome" name="nome" value="{{ prato['nome'] }}" required>
+        </div>
+
+        <div class="campo-duplo">
+            <div class="campo">
+                <label for="categoria">Categoria:</label>
                 <select id="categoria" name="categoria">
-                    <option value="Lanches" {% if prato['categoria']=='Lanches' %}selected{% endif %}>Lanches</option>
-                    <option value="Pizzas" {% if prato['categoria']=='Lanches' %}selected{% endif %}>Pizzas</option>
-                    <option value="Pratos Executivos" {% if prato['categoria']=='Lanches' %}selected{% endif %}>Pratos Executivos</option>
-                    <option value="Bebidas" {% if prato['categoria']=='Lanches' %}selected{% endif %}>bebidas</option>
-                    <option value="Sobremesas" {% if prato['categoria']=='Lanches' %}selected{% endif %}>Sobremesas</option>
+                    <option value="Steak Frites" {% if prato['categoria'] == 'Steak Frites' %}selected{% endif %}>Steak Frites</option>
+                    <option value="Casseroles" {% if prato['categoria'] == 'Casseroles' %}selected{% endif %}>Casseroles</option>
+                    <option value="Plats spéciaux" {% if prato['categoria'] == 'Plats spéciaux' %}selected{% endif %}>Plats spéciaux</option>
+                    <option value="Ratatouille" {% if prato['categoria'] == 'Ratatouille' %}selected{% endif %}>Ratatouille</option>
+                    <option value="Desserts" {% if prato['categoria'] == 'Desserts' %}selected{% endif %}>Desserts</option>
                 </select>
             </div>
 
             <div class="campo">
                 <label for="preco">Preço (R$):</label>
-                <input type="number" id="preco" name="preco" step="0.01"
-                min="1" value="{{ prato ['preco'] }}" required>
+                <input type="number" id="preco" name="preco" step="0.01" min="1" value="{{ prato['preco'] }}" required>
             </div>
         </div>
 
         <div class="campo">
-            <label for="imagem_url">Link da foto (URL da internet):</label>
-            <input type="url" id="imagem_url" name="imagem_url"
-            value="{{ prato['imagem_url'] or ''}}">
+            <label for="imagem_url">Link da Foto (URL da internet):</label>
+            <input type="url" id="imagem_url" name="imagem_url" value="{{ prato['imagem_url'] or '' }}">
         </div>
 
         <div class="campo">
             <label for="descricao">Descrição / Ingredientes:</label>
-            <textarea name="descricao" id="descricao" rows="3" required>{{ prato['descricao'] }}</textarea>
+            <textarea id="descricao" name="descricao" rows="3" required>{{ prato['descricao'] }}</textarea>
         </div>
 
         <div class="campo-checkbox">
-            <input type="checkbox" id="disponivel" name="disponivel"
-            {% if prato['disponivel'] == 1 %}checked{% endif %}>
-            <label for="disponivel">ptato disponível para pedidos (desmarque se tiver esgotado)</label>
+            <input type="checkbox" id="disponivel" name="disponivel" {% if prato['disponivel'] == 1 %}checked{% endif %}>
+            <label for="disponivel">Prato disponível para pedidos (desmarque se estiver esgotado)</label>
         </div>
 
         <div class="botoes">
@@ -61,5 +50,3 @@ value="{{ prato['nome'] }}" required>
         </div>
     </form>
 {% endblock %}
-
-

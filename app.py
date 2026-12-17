@@ -1,150 +1,96 @@
-import sqlite3
+from flask import Flask, render_template, request, redirect, url_for, flash
+import database as db
 
-BANCO = "restaurante.db"
+app = Flask(__name__)
+app.secret_key = "restaurante_sabor_brasa_key"
 
+@app.route("/")
+def index():
+    categoria = request.args.get("categoria", "").strip()
+    termo = request.args.get("q", "").strip()
 
-def conectar():
-    con = sqlite3.connect(BANCO)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
-    return con
+    pratos = db.listar_cardapio(categoria=categoria or None, termo=termo or None)
+    return render_template("index.html", pratos=pratos, categoria_ativa=categoria, termo=termo)
 
+@app.route("/cadastro", methods=["GET", "POST"])
+def cadastro():
+    if request.method == "POST":
+        nome = request.form["nome"].strip()
+        categoria = request.form["categoria"].strip()
+        descricao = request.form["descricao"].strip()
+        preco = float(request.form["preco"])
+        imagem_url = request.form["imagem_url"].strip()
 
-def criar_tabelas():
-    con = conectar()
+        if nome and descricao:
+            db.inserir_prato(nome, categoria, descricao, preco, imagem_url)
+            flash(f"Prato '{nome}' adicionado ao cardápio!", "sucesso")
+            return redirect(url_for("index"))
 
-    con.execute("""
-        CREATE TABLE IF NOT EXISTS cardapio (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            categoria TEXT NOT NULL,
-            descricao TEXT NOT NULL,
-            preco REAL NOT NULL,
-            imagem_url TEXT,
-            disponivel INTEGER DEFAULT 1
-        )
-    """)
+    return render_template("cadastro.html")
 
-    con.execute("""
-        CREATE TABLE IF NOT EXISTS pedidos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            cliente TEXT NOT NULL,
-            mesa TEXT NOT NULL,
-            prato_id INTEGER NOT NULL,
-            quantidade INTEGER NOT NULL,
-            observacao TEXT,
-            status TEXT DEFAULT 'Pendente',
-            FOREIGN KEY (prato_id) REFERENCES cardapio(id)
-        )
-    """)
+@app.route("/editar/<int:id>", methods=["GET", "POST"])
+def editar(id):
+    prato = db.buscar_prato_id(id)
+    if not prato:
+        flash("Prato não encontrado.", "erro")
+        return redirect(url_for("index"))
 
-    con.commit()
-    con.close()
+    if request.method == "POST":
+        nome = request.form["nome"].strip()
+        categoria = request.form["categoria"].strip()
+        descricao = request.form["descricao"].strip()
+        preco = float(request.form["preco"])
+        imagem_url = request.form["imagem_url"].strip()
+        disponivel = 1 if "disponivel" in request.form else 0
 
+        db.atualizar_prato(id, nome, categoria, descricao, preco, imagem_url, disponivel)
+        flash("Prato atualizado com sucesso!", "sucesso")
+        return redirect(url_for("index"))
 
-def popular_iniciais():
-    con = conectar()
+    return render_template("editar.html", prato=prato)
 
-    total = con.execute(
-        "SELECT COUNT(*) FROM cardapio"
-    ).fetchone()[0]
+@app.route("/excluir/<int:id>")
+def excluir(id):
+    prato = db.buscar_prato_id(id)
+    if prato:
+        db.excluir_prato(id)
+        flash(f"'{prato['nome']}' foi removido do cardápio.", "sucesso")
+    return redirect(url_for("index"))
 
-    if total == 0:
-        iniciais = [
-            (
-                "Smash Burger Artesanal",
-                "Lanches",
-                "Dois blends de 100g, cheddar cremoso, bacon crocante "
-                "e maionese da casa no pão brioche.",
-                34.90,
-                "https://images.unsplash.com/photo-1568901346375-23c9450c58?w=600",
-                1
-            ),
-            (
-                "Pizza Margherita Napoletana",
-                "Pizzas",
-                "Molho de tomate pelati, mussarela de búfala, "
-                "manjericão fresco e azeite extravirgem.",
-                52.00,
-                "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600",
-                1
-            ),
-            (
-                "Filé à Parmegiana",
-                "Pratos Executivos",
-                "Filé empanado crocante coberto com molho artesanal "
-                "e queijo gratinado. Acompanha arroz e fritas.",
-                46.50,
-                "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600",
-                1
-            ),
-            (
-                "Suco Natural de Laranja",
-                "Bebidas",
-                "Copo de 480ml espremido na hora, sem adição de açúcar.",
-                11.00,
-                "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600",
-                1
-            )
-        ]
+@app.route("/pedidos", methods=["GET", "POST"])
+def pedidos():
+    if request.method == "POST":
+        cliente = request.form["cliente"].strip()
+        mesa = request.form["mesa"].strip()
+        observacao = request.form["observacao"].strip()
 
-        con.executemany(
-            """
-            INSERT INTO cardapio
-            (nome, categoria, descricao, preco, imagem_url, disponivel)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            iniciais
-        )
+        # Recebe as listas de pratos e quantidades enviadas pelo formulário
+        pratos_ids = request.form.getlist("prato_id[]")
+        quantidades = request.form.getlist("quantidade[]")
 
-        con.commit()
+        if cliente and mesa and pratos_ids:
+            for p_id, qtd in zip(pratos_ids, quantidades):
+                db.inserir_pedido(cliente, mesa, int(p_id), int(qtd), observacao)
 
-    con.close()
+            flash(f"Pedido com {len(pratos_ids)} item(ns) enviado para a cozinha!", "sucesso")
+            return redirect(url_for("pedidos"))
 
+    pratos_disponiveis = [p for p in db.listar_cardapio() if p["disponivel"] == 1]
+    lista_pedidos = db.listar_pedidos()
+    prato_selecionado = request.args.get("prato_id", type=int)
 
-def listar_cardapio(categoria=None, termo=None):
-    con = conectar()
+    return render_template(
+        "pedidos.html",
+        pratos=pratos_disponiveis,
+        pedidos=lista_pedidos,
+        prato_selecionado=prato_selecionado
+    )
 
-    if categoria:
-        dados = con.execute(
-            """
-            SELECT * FROM cardapio
-            WHERE categoria = ?
-            ORDER BY disponivel DESC, nome ASC
-            """,
-            (categoria,)
-        ).fetchall()
+@app.route("/pedidos/concluir/<int:id>")
+def concluir_pedido(id):
+    db.concluir_pedido(id)
+    flash("Pedido marcado como Pronto!", "sucesso")
+    return redirect(url_for("pedidos"))
 
-    elif termo:
-        dados = con.execute(
-            """
-            SELECT * FROM cardapio
-            WHERE nome LIKE ?
-               OR descricao LIKE ?
-               OR categoria LIKE ?
-            ORDER BY disponivel DESC, nome ASC
-            """,
-            (f"%{termo}%", f"%{termo}%", f"%{termo}%")
-        ).fetchall()
-
-    else:
-        dados = con.execute(
-            """
-            SELECT * FROM cardapio
-            ORDER BY disponivel DESC, categoria ASC, nome ASC
-            """
-        ).fetchall()
-
-    con.close()
-    return dados
-
-
-def buscar_prato_id(id):
-    con = conectar()
-
-    dado = con.execute(
-        "SELECT * FROM cardapio WHERE id = ?",
-        (id,)
-    ).fetchone()
-
-    con.close()
+if __name__ == "__main__":
+    app.run(debug=True)
